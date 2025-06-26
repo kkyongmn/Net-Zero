@@ -1,9 +1,7 @@
-# Docs for the Azure Web Apps Deploy action: https://github.com/Azure/webapps-deploy
-# More GitHub Actions for Azure: https://github.com/Azure/actions
-# More info on Python, GitHub Actions, and Azure App Service: https://aka.ms/python-webapps-actions
-
+# 워크플로우 이름 및 설명
 name: Build and deploy Python app to Azure Web App - PET-ZERO
 
+# AI 브랜치에 푸시되거나 수동 실행 시 트리거
 on:
   push:
     branches:
@@ -11,32 +9,39 @@ on:
   workflow_dispatch:
 
 jobs:
+  # ───────── 빌드 단계 ─────────
   build:
+    # Ubuntu 최신 버전에서 실행
     runs-on: ubuntu-latest
+    # 코드 읽기 권한만 부여
     permissions:
-      contents: read #This is required for actions/checkout
+      contents: read
 
     steps:
+      # 1. 리포지터리 체크아웃: 소스 코드 가져오기
       - uses: actions/checkout@v4
 
+      # 2. Python 버전 설정: 3.13 사용
       - name: Set up Python version
         uses: actions/setup-python@v5
         with:
           python-version: '3.13'
 
+      # 3. 가상환경 생성 및 활성화
       - name: Create and start virtual environment
         run: |
           python -m venv venv
           source venv/bin/activate
-      
+
+      # 4. 의존성 설치: requirements.txt 기반
       - name: Install dependencies
         run: pip install -r requirements.txt
-        
-      # Optional: Add step to run tests here (PyTest, Django test suites, etc.)
 
+      # 5. 배포용 아티팩트 압축: 전체 파일을 release.zip으로 묶기
       - name: Zip artifact for deployment
-        run: zip release.zip ./* -r
+        run: zip -r release.zip ./*
 
+      # 6. 아티팩트 업로드: deploy 단계로 전달
       - name: Upload artifact for deployment jobs
         uses: actions/upload-artifact@v4
         with:
@@ -45,34 +50,38 @@ jobs:
             release.zip
             !venv/
 
+  # ───────── 배포 단계 ─────────
   deploy:
-    runs-on: ubuntu-latest
+    # build 단계가 완료된 후 실행
     needs: build
+    runs-on: ubuntu-latest
+    # 토큰 발급 및 코드 읽기 권한
     permissions:
-      id-token: write #This is required for requesting the JWT
-      contents: read #This is required for actions/checkout
+      id-token: write
+      contents: read
 
     steps:
+      # 1. 빌드 아티팩트 다운로드
       - name: Download artifact from build job
         uses: actions/download-artifact@v4
         with:
           name: python-app
 
+      # 2. 압축 해제: release.zip 풀기
       - name: Unzip artifact for deployment
         run: unzip release.zip
 
-      
+      # 3. Azure 로그인: 서비스 프린시펄 인증
       - name: Login to Azure
         uses: azure/login@v2
         with:
-          client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_9542EC61EF904A8790D96C244921AD94 }}
-          tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_7E1946845EC248B19C0E99638A17CC12 }}
+          client-id:     ${{ secrets.AZUREAPPSERVICE_CLIENTID_9542EC61EF904A8790D96C244921AD94 }}
+          tenant-id:     ${{ secrets.AZUREAPPSERVICE_TENANTID_7E1946845EC248B19C0E99638A17CC12 }}
           subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_0279655017C3442CB671A302C764D4D3 }}
 
-      - name: 'Deploy to Azure Web App'
+      # 4. Azure Web App에 배포: PET-ZERO (Production 슬롯)
+      - name: Deploy to Azure Web App
         uses: azure/webapps-deploy@v3
-        id: deploy-to-webapp
         with:
           app-name: 'PET-ZERO'
           slot-name: 'Production'
-          
