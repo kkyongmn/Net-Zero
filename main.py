@@ -36,5 +36,3 @@ def analyze():
         if os.path.exists(temp_path):
             os.remove(temp_path)
 
-# Azure용 실행 조건 없음 (gunicorn이 실행하므로)
-# if __name__ == "__main__": 부분 없음!
