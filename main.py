@@ -1,13 +1,11 @@
 from flask import Flask, request, jsonify
-import os
 from common.config import AZURE_OPENAI_API_KEY, AZURE_OPENAI_ENDPOINT
 from common.utils import encode_image_to_base64
 from services.vision_service import get_product_info_from_image, call_openai_vision_api
 from services.carbon_estimator import get_carbon_footprint
 from PIL import Image
+from run_carbon_footprint_service import run_carbon_footprint_service
 import os
-import run_carbon_footprint_service
-
 
 # Flask 서버 초기화
 app = Flask(__name__)
