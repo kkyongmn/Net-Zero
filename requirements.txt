@@ -1,0 +1,6 @@
+pillow
+requests
+openai
+python-dotenv
+flask
+gunicorn
