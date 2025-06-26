@@ -1,7 +1,7 @@
 from common.config import AZURE_OPENAI_API_KEY, AZURE_OPENAI_ENDPOINT
 from common.utils import encode_image_to_base64
 from services.vision_service import get_product_info_from_image, call_openai_vision_api
-from services.naver_crawler import crawl_naver_shopping
+#from services.naver_crawler import crawl_naver_shopping
 from services.carbon_estimator import get_carbon_footprint
 from PIL import Image
 import os
@@ -53,8 +53,10 @@ def run_carbon_footprint_service(input_image_path):
 
     # 3. 탄소 발자국 계산 요청
 
-    product_name=input("제품명에 대해: ")
-    product_weight=input("제품명 무게에 대해:")
+
+    # 임의로 제품명과 무게를 입력 받는 testcase용 코드 
+    #product_name=input("제품명에 대해: ")
+    #product_weight=input("제품명 무게에 대해:")
     carbon_footprint_result = get_carbon_footprint(product_name,product_weight)
 
     if carbon_footprint_result:

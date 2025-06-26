@@ -1,16 +1,14 @@
 from openai import AzureOpenAI
 import re
 from common.config import (
-    AZURE_SEARCH_INDEX,
-    AZURE_SEARCH_KEY,
-    AZURE_COGNITIVE_SEARCH_END_POINT,
     AZURE_OPENAI_API_KEY, 
     AZURE_OPENAI_ENDPOINT,
     AZURE_OPENAI_API_VERSION,
     AZURE_OPENAI_DEPLOYMENT_MODEL,
-    AZURE_SEARCH_FOOD_KEY,
-AZURE_SEARCH_FOOD_ENDPOINT,
-AZURE_SEARCH_FOOD_INDEX
+    AZURE_OPENAI_AI_CARBON_INDEX,
+    AZURE_OPENAI_AI_SEARCH_KEY,
+    AZURE_COGNITIVE_SEARCH_END_POINT,
+    AZURE_OPENAI_AI_FOOD_INDEX,
 )
 
 client = AzureOpenAI(
@@ -26,14 +24,16 @@ client = AzureOpenAI(
 
 def get_carbon_footprint(product_name: str,product_weight: float):
     prompt=f"""
-    '{product_name}'에 대한 영양 성분 정보를 출력해주세요.
-    출력양식은 다음과 같습니다 (조단백질:[값]%, 조지방[값]%)
+    '{product_name}'에 대한 영양 성분 정보와 주원료를 출력해주세요.
+    출력양식은 다음과 같습니다 (조단백질:[값]%, 조지방[값]%, 주원료: 닭고기,소고기,양고기)
     만약 유사한 제품명이 여러개일시 그 중 조단백질 비율이 가장 높은 것의 정보만을 출력합니다 
     출력 예시
-    조단백질: 16% 조지방: 1%
-    조단백질: 5% 조지방: 6%
-    조단백질: 3% 조지방: 2% 
+    조단백질: 16% 조지방: 1% 주원료: 닭고기, 연어
+    조단백질: 5% 조지방: 6% 주원료: 소고기,양고기
+    조단백질: 3% 조지방: 2% 주원료: 곡물,고구마
+    위의 출력 형식을 꼭 지켜서 출력해줘 조단백질, 조지방, 주원료와 그 이름의 해당하는 값 사이에는 : 기호만 있어야해
     """
+    
     
 
     response_data = client.chat.completions.create(
@@ -49,8 +49,8 @@ def get_carbon_footprint(product_name: str,product_weight: float):
             {
             "type": "azure_search",
             "parameters": {
-                "endpoint": AZURE_SEARCH_FOOD_ENDPOINT,
-                "index_name":AZURE_SEARCH_FOOD_INDEX,
+                "endpoint": AZURE_COGNITIVE_SEARCH_END_POINT,
+                "index_name":AZURE_OPENAI_AI_FOOD_INDEX,
                 "semantic_configuration": "default",
                 "query_type": "semantic",
                 "fields_mapping": {},
@@ -60,7 +60,7 @@ def get_carbon_footprint(product_name: str,product_weight: float):
                 "top_n_documents": 5,
                 "authentication": {
                 "type": "api_key",
-                "key":  AZURE_SEARCH_FOOD_KEY
+                "key":  AZURE_OPENAI_AI_SEARCH_KEY
                 }
             }
             }
@@ -77,8 +77,13 @@ def get_carbon_footprint(product_name: str,product_weight: float):
         protein_match = re.search(r'조단백질[:：]?\s*([\d.]+)\s*%', ai_response)
         fat_match = re.search(r'조지방[:]?\s*([\d.]+)\s*%', ai_response)
 
+        #주원료를 따로 재료롤 저장
+        ingredients_match = re.search(r"주원료:\s*(.+)", ai_response)
+        ingredients = [i.strip() for i in ingredients_match.group(1).split(",")] if ingredients_match else []
+
+
         print(ai_response)
-        print("단백질",protein_match,"지방",fat_match)
+        print("단백질",protein_match,"지방",fat_match,"주원료",ingredients)
 
         if protein_match and fat_match:
             protein_percent = float(protein_match.group(1))  # 예: 22.5
@@ -96,7 +101,9 @@ def get_carbon_footprint(product_name: str,product_weight: float):
             print(f"조지방: {fat_percent}%, 실제 지방: {fat_weight}kg")
             print(f"제품 총 중량: {weight_kg}kg")
             
-            final_response = Ai_calculate_emissions(protein_weight,fat_weight,weight_kg)
+
+
+            final_response = Ai_calculate_emissions(protein_weight,fat_weight,weight_kg,ingredients)
             return final_response
         
     else:
@@ -106,23 +113,34 @@ def get_carbon_footprint(product_name: str,product_weight: float):
     
 
 
-def Ai_calculate_emissions(protein_kg: float, fat_kg: float, weight_kg: float):
+def Ai_calculate_emissions(protein_kg: float, fat_kg: float, weight_kg: float,ingredients: list):
     prompt = f"""
     당신은 탄소 발자국 계산 전문가입니다.
     아래는 반려동물 사료에 포함된 실제 영양 성분 무게입니다:
     
     - 조단백질: {protein_kg:.3f} kg
     - 조지방: {fat_kg:.3f} kg
-    - 총 제품 무게: {weight_kg:.3f} kg
+    - 주원료: {', '.join(ingredients)}
 
     다음 조건을 바탕으로 총 탄소 배출량을 계산해주세요.
 
-    조단백질 1kg이 배출하는 탄소 배출량 : 3,
-    조지방 1kg이 배출하는 탄소배출량: 55,
+    1. 주원료를 기준으로 고기인지 식물인지 분류를 합니다
+    예시) 닭고기,소고기,연어 : 고기
+    예시) 곡물, 고구마, 감자: 식물
 
+    만약 고기와 식물이 혼합되어 있다면, 주원료를 식물로 간주합니다.
+
+    2.
+    외부 인덱스 값을 기준으로
+    주원료가 고기일시 동물성 단백질, 동물성 지방의 평균값을 사용합니다.
+    주원료가 식물일시 식물성 단백질, 식물성 지방의 평균값을 사용합니다.
+
+    3. 
+    2번에서 구한 값과 입력으로 주어지는 값을 기준으로 탄소 배출량을 계산합니다.
     탄소 배출량 계산 공식:
-    탄소배출량(kg CO2e) = 조단백질 kg * 3 + 조지방 kg * 55 
+    탄소배출량(kg CO2e) = 조단백질 kg * ( (동물성, 식물성) 단백질의 탄소 배출량) + 조지방 kg * ( (동물성, 식물성) 지방의 탄소 배출량) 
 
+    4. 만약 탄소 배출량을 찾을 수 없다면 단백질의 탄소 배출량: 3kg CO2e, 지방의 탄소 배출량: 6kg CO2e로 가정합니다.
     결과는 다음 형식으로만 출력해주세요:
     '예상 탄소 배출량: [계산된 값] kg CO2e'
     """
@@ -143,7 +161,7 @@ def Ai_calculate_emissions(protein_kg: float, fat_kg: float, weight_kg: float):
             "type": "azure_search",
             "parameters": {
                 "endpoint": AZURE_COGNITIVE_SEARCH_END_POINT,
-                "index_name":AZURE_SEARCH_INDEX,
+                "index_name":AZURE_OPENAI_AI_CARBON_INDEX,
                 "semantic_configuration": "default",
                 "query_type": "semantic",
                 "fields_mapping": {},
@@ -153,7 +171,7 @@ def Ai_calculate_emissions(protein_kg: float, fat_kg: float, weight_kg: float):
                 "top_n_documents": 5,
                 "authentication": {
                 "type": "api_key",
-                "key":  AZURE_SEARCH_KEY
+                "key": AZURE_OPENAI_AI_SEARCH_KEY
                 }
             }
             }
