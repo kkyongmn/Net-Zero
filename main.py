@@ -14,7 +14,7 @@ app = Flask(__name__)
 
 # 환경 변수 확인 (Azure에 등록한 값 사용)
 if not AZURE_OPENAI_API_KEY or not AZURE_OPENAI_ENDPOINT:
-    raise EnvironmentError("환경 변수 AZURE_OPENAI_API_KEY 또는 AZURE_OPENAI_ENDPOINT가 없습니다.")
+   print("❌ 환경 변수 누락: AZURE_OPENAI_API_KEY 또는 AZURE_OPENAI_ENDPOINT 없음")
 
 # 분석 API
 @app.route("/analyze", methods=["POST"])
