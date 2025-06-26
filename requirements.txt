@@ -1,4 +1,4 @@
-Pillow
+pillow
 requests
 openai
 python-dotenv
