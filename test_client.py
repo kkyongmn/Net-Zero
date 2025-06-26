@@ -1,5 +1,5 @@
 import requests
-
+#ㅎ
 # 로컬에서 실행 중인 Azure Function의 주소
 FUNCTION_URL = "http://localhost:7071/api/PETZERO_MODEL"
 # 보낼 이미지 파일 경로
