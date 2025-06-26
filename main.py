@@ -31,7 +31,7 @@ def analyze():
 
     try:
         result = run_carbon_footprint_service(temp_path)
-        return jsonify({"result": result})
+        return jsonify({"result": result}) #json 형태로 결과값 반환
     finally:
         if os.path.exists(temp_path):
             os.remove(temp_path)
