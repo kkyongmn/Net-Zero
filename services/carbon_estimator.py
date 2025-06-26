@@ -141,8 +141,11 @@ def Ai_calculate_emissions(protein_kg: float, fat_kg: float, weight_kg: float,in
     탄소배출량(kg CO2e) = 조단백질 kg * ( (동물성, 식물성) 단백질의 탄소 배출량) + 조지방 kg * ( (동물성, 식물성) 지방의 탄소 배출량) 
 
     4. 만약 탄소 배출량을 찾을 수 없다면 단백질의 탄소 배출량: 3kg CO2e, 지방의 탄소 배출량: 6kg CO2e로 가정합니다.
+    
+    5. 조단백질kg과 조지방의 kg 값 중 큰 값을 출력합니다 
+    
     결과는 다음 형식으로만 출력해주세요:
-    '예상 탄소 배출량: [계산된 값] kg CO2e'
+    '예상 탄소 배출량: [계산된 값] kg CO2e, (조단백질,조지방)의 양을 줄여보세요!'
     """
 
     #print(prompt)
