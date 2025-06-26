@@ -7,7 +7,7 @@ from services.carbon_estimator import get_carbon_footprint
 from PIL import Image
 import os
 import run_carbon_footprint_service
-import json
+
 
 # Flask 서버 초기화
 app = Flask(__name__)
